@@ -1,0 +1,2627 @@
+BATCH 01 - FINAL IMPLEMENTATION PROMPT
+Below is the exact, copy-paste-ready prompt for Google AI Studio. Copy everything between the === BEGIN PROMPT === and === END PROMPT === markers.
+
+Your default assumptions are confirmed and baked into the prompt:
+
+PostgreSQL: Local Docker for development
+
+File Storage: Local filesystem for development, MinIO/S3-compatible for production
+
+Google AI Studio: Generates code, you save to local Next.js project
+
+text
+=== BEGIN PROMPT ===
+
+# BATCH 01 — SCHOOL MANAGEMENT SYSTEM
+# PROJECT FOUNDATION & COMPLETE DATABASE SETUP
+
+You are working on a real, production-oriented School Management System built with Next.js 14+ (App Router), TypeScript, Tailwind CSS, shadcn/ui, Prisma ORM, and PostgreSQL.
+
+You are writing the foundation batch. This batch establishes the project skeleton, the COMPLETE database schema, seed data, base UI shell, utilities, and documentation. NO business features are implemented in this batch. NO authentication logic is implemented in this batch. Everything you build here will be relied upon by Batches 02 through 17.
+
+Quality over speed. Correctness over shortcuts. Do not leave critical functionality as TODO.
+
+============================================================
+## STEP 0 — INSPECT FIRST (MANDATORY)
+============================================================
+
+Before writing any code:
+
+1. Inspect the current project directory structure. List what exists.
+2. Read any existing `package.json`, `tsconfig.json`, `next.config.js`, `tailwind.config.ts`, `prisma/schema.prisma`, `.env`, `.env.example`, `components.json`, and `src/` contents.
+3. Report in your output what you found BEFORE proceeding.
+4. If the project is fresh/empty, proceed with full initialization below.
+5. If files already exist:
+   - Preserve all working code.
+   - Do NOT overwrite user files blindly.
+   - Extend, do not duplicate.
+   - If a required file already exists with content, merge carefully and report what you changed.
+6. If `prisma/schema.prisma` already exists with models, EXTEND it. Do not delete existing models.
+7. Do NOT delete the `node_modules` directory or lockfile unless absolutely necessary.
+8. Do NOT run `prisma migrate reset` or `db push --force-reset`.
+
+If you are uncertain, STOP and report the situation instead of destroying data.
+
+============================================================
+## STEP 1 — BATCH OBJECTIVE
+============================================================
+
+Deliver a working Next.js project that:
+
+- Boots cleanly on `npm run dev`
+- Has the COMPLETE Prisma schema for the entire School Management System (all models, all enums, all relationships, all constraints)
+- Has the initial database migration applied against a local PostgreSQL instance
+- Has idempotent seed data (permissions, 9 roles, role-permission mappings, grading scale, school settings, super admin user)
+- Has a base dashboard shell (sidebar + header + content area) rendering at `/dashboard`
+- Has a landing page at `/`
+- Has all shared utilities, error infrastructure, constants, and module folders scaffolded
+- Has all required documentation files in `docs/`
+- Has `npm run build` and `npx tsc --noEmit` passing with zero errors
+
+This batch does NOT implement:
+- Login / auth flows (Batch 02)
+- Any module business logic
+- Any permissions enforcement (Batch 02)
+- Any role-based route protection
+- Any domain CRUD UI
+
+============================================================
+## STEP 2 — TECHNOLOGY AND VERSIONS
+============================================================
+
+Use these exact choices:
+
+- Next.js 14 (App Router, TypeScript, `src/` directory)
+- TypeScript strict mode
+- Tailwind CSS 3.x
+- shadcn/ui (latest CLI-based setup)
+- Prisma ORM (latest stable) + `@prisma/client`
+- PostgreSQL 16 (local Docker)
+- Zod
+- React Hook Form + `@hookform/resolvers`
+- TanStack Table v8
+- Lucide React
+- Recharts
+- `next-themes` (for theme toggle)
+- `sonner` (toast)
+- `argon2` (password hashing — primary)
+- `bcryptjs` (fallback only if `argon2` install fails)
+- `tsx` (for seed script)
+- `clsx`, `tailwind-merge`, `class-variance-authority`
+- `date-fns`
+
+Do NOT add unnecessary dependencies.
+Do NOT install microservice, queue, Redis, or Kubernetes tooling.
+Do NOT install Auth.js yet — Batch 02 will handle auth.
+
+============================================================
+## STEP 3 — PROJECT INITIALIZATION
+============================================================
+
+If the project is empty, initialize:
+
+- `npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --no-turbopack`
+- Confirm app router, src directory, and import alias.
+- Install all dependencies from STEP 2 in a single command block.
+- Configure `tsconfig.json` with `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitAny: true`.
+
+Configure Tailwind:
+- Extend `tailwind.config.ts` with:
+  - CSS-variable-based colors (shadcn convention)
+  - Container settings
+  - `tailwindcss-animate` plugin
+  - Font families: `sans` (Inter), `bangla` (Noto Sans Bengali)
+  - Extend `fontFamily` accordingly
+
+Configure `src/app/globals.css`:
+- Import Google Fonts: Inter (400,500,600,700) and Noto Sans Bengali (400,500,600,700) — use `next/font/google` in the root layout instead of `@import` for production safety.
+- Include shadcn CSS variables for light and dark modes.
+- Base layer: sensible typography defaults.
+
+============================================================
+## STEP 4 — SHADCN/UI SETUP
+============================================================
+
+Initialize shadcn/ui:
+
+- `npx shadcn@latest init`
+- Choose: New York style, neutral base color, CSS variables = yes.
+
+Add these components in one batch:
+button input label textarea select checkbox radio-group
+switch card dialog alert-dialog dropdown-menu popover
+table tabs badge avatar separator skeleton
+form sonner tooltip sheet scroll-area
+
+text
+
+Also add:
+- A `calendar` and `popover` for a custom date picker.
+
+Report the exact command used and the files created.
+
+============================================================
+## STEP 5 — FOLDER STRUCTURE (CREATE ALL FOLDERS)
+============================================================
+
+Create this structure under `src/`:
+src/
+├── app/
+│ ├── (public)/
+│ ├── (auth)/
+│ ├── (dashboard)/
+│ │ └── dashboard/
+│ │ └── page.tsx
+│ ├── api/
+│ ├── layout.tsx
+│ ├── page.tsx
+│ ├── globals.css
+│ ├── error.tsx
+│ └── not-found.tsx
+├── components/
+│ ├── ui/ (shadcn components)
+│ ├── layout/
+│ ├── shared/
+│ └── providers/
+├── modules/
+│ ├── auth/ { components, services, actions, validations, types, utils, constants, index.ts }
+│ ├── users/
+│ ├── permissions/
+│ ├── settings/
+│ ├── academic/
+│ ├── admission/
+│ ├── student/
+│ ├── teacher/
+│ ├── staff/
+│ ├── attendance/
+│ ├── routine/
+│ ├── exam/
+│ ├── result/
+│ ├── promotion/
+│ ├── fee/
+│ ├── accounting/
+│ ├── payroll/
+│ ├── library/
+│ ├── inventory/
+│ ├── transport/
+│ ├── notice/
+│ ├── event/
+│ ├── homework/
+│ ├── certificate/
+│ ├── report/
+│ ├── notification/
+│ ├── backup/
+│ ├── audit/
+│ └── website/
+├── lib/
+│ ├── db/
+│ ├── auth/
+│ ├── validations/
+│ ├── utils/
+│ ├── storage/
+│ ├── notifications/
+│ ├── pdf/
+│ ├── excel/
+│ ├── audit/
+│ ├── errors/
+│ └── constants/
+├── hooks/
+├── types/
+├── middleware.ts
+└── env.ts
+
+text
+
+Each `modules/[name]/` folder must contain:
+- `components/` (empty ok)
+- `services/` (empty ok)
+- `actions/` (empty ok)
+- `validations/` (empty ok)
+- `types/` (empty ok)
+- `utils/` (empty ok)
+- `constants/` (empty ok)
+- `index.ts` — with `export {}` placeholder and a comment: `// Module: [name]. Populated in future batches.`
+
+Create `.gitkeep` files in every empty folder so git tracks them.
+
+============================================================
+## STEP 6 — DOCKER COMPOSE FOR LOCAL POSTGRESQL
+============================================================
+
+Create `docker-compose.yml` at the project root (development-only):
+
+```yaml
+version: "3.8"
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sms_postgres_dev
+    environment:
+      POSTGRES_DB: school_mgmt
+      POSTGRES_USER: sms_user
+      POSTGRES_PASSWORD: sms_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sms_user -d school_mgmt"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+Add a short note in docs/ENVIRONMENT_SETUP.md: docker compose up -d starts the dev database.
+
+============================================================
+
+STEP 7 — ENVIRONMENT FILES
+============================================================
+
+Create .env.example with ALL variables (values are placeholders only):
+
+text
+# App
+NODE_ENV=development
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_NAME=School Management System
+
+# Database (local Docker)
+DATABASE_URL=postgresql://sms_user:sms_dev_password@localhost:5432/school_mgmt?schema=public
+
+# Auth (used in Batch 02)
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=replace-with-openssl-rand-base64-32
+
+# File Storage (local dev by default; S3 in production)
+STORAGE_DRIVER=local
+LOCAL_STORAGE_PATH=./storage
+S3_ENDPOINT=
+S3_REGION=
+S3_BUCKET=
+S3_ACCESS_KEY=
+S3_SECRET_KEY=
+
+# Notifications (configured later)
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=
+SMS_PROVIDER=
+SMS_API_KEY=
+SMS_SENDER_ID=
+Create .env (real values for local dev matching the docker-compose above) and ensure .env is in .gitignore.
+Create .gitignore entries for node_modules, .next, storage/, *.log, .env, .env.local.
+
+============================================================
+
+STEP 8 — COMPLETE PRISMA SCHEMA (THE CORE OF THIS BATCH)
+============================================================
+
+Create prisma/schema.prisma. This is the ONE and ONLY schema file for the entire project. Every model below MUST be included exactly. Do not omit any. Do not rename fields. Do not change the field types. Do not drop constraints.
+
+prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+8.1 Enums
+prisma
+enum Gender { MALE FEMALE OTHER }
+enum StudentStatus { ACTIVE INACTIVE GRADUATED TRANSFERRED DROPPED_OUT ARCHIVED }
+enum EnrollmentStatus { ACTIVE PROMOTED GRADUATED TRANSFERRED DROPPED_OUT }
+enum AdmissionStatus { PENDING UNDER_REVIEW APPROVED REJECTED WAITING_LIST }
+enum AttendanceStatus { PRESENT ABSENT LATE LEAVE HALF_DAY }
+enum DayOfWeek { SUNDAY MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY }
+enum ExamType { FIRST_TERM SECOND_TERM ANNUAL HALF_YEARLY TEST MODEL_TEST FINAL }
+enum ExamStatus { DRAFT MARKS_ENTRY REVIEW PUBLISHED ARCHIVED }
+enum PromotionType { PROMOTION GRADUATION TRANSFER }
+enum PromotionStatus { DRAFT IN_PROGRESS COMPLETED CANCELLED }
+enum PromotionStudentStatus { PENDING PROMOTED FAILED GRADUATED TRANSFERRED SKIPPED }
+enum FeeFrequency { MONTHLY YEARLY TERM ONE_TIME }
+enum FeeStatus { PENDING PARTIAL PAID OVERDUE WAIVED }
+enum PaymentMethod { CASH BKASH NAGAD ROCKET BANK_TRANSFER CHEQUE ONLINE }
+enum DiscountType { PERCENTAGE FIXED }
+enum AccountType { INCOME EXPENSE ASSET LIABILITY }
+enum TransactionType { INCOME EXPENSE }
+enum EmployeeType { TEACHER STAFF }
+enum SalaryStatus { PENDING PROCESSED PAID CANCELLED }
+enum BookIssueStatus { ISSUED RETURNED OVERDUE LOST }
+enum InventoryTransactionType { IN OUT DAMAGE ADJUSTMENT }
+enum NoticeType { GENERAL EXAM HOLIDAY ADMISSION CLASS URGENT EVENT }
+enum NoticeAudience { ALL STUDENTS TEACHERS PARENTS CLASS_SPECIFIC SECTION_SPECIFIC }
+enum EventType { ACADEMIC HOLIDAY SPORTS CULTURAL MEETING EXAM ADMISSION OTHER }
+enum NotificationType { FEE_REMINDER ABSENCE_ALERT RESULT_PUBLISHED ADMISSION_STATUS EXAM_REMINDER GENERAL HOMEWORK_DUE NOTICE }
+enum LeaveType { SICK CASUAL MATERNITY UNPAID OTHER }
+enum LeaveStatus { PENDING APPROVED REJECTED CANCELLED }
+enum CertificateType { TESTIMONIAL TRANSFER CHARACTER STUDY ATTENDANCE ID_CARD ADMIT_CARD MARKSHEET }
+8.2 Core / System Models
+prisma
+model User {
+  id           String    @id @default(uuid())
+  email        String?   @unique
+  phone        String?   @unique
+  passwordHash String
+  name         String
+  nameBn       String?
+  avatar       String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  createdBy String?
+  updatedBy String?
+
+  teacher        Teacher?
+  staff          Staff?
+  student        Student?
+  parent         Parent?
+  auditLogs      AuditLog[]     @relation("UserAuditLogs")
+  sessions       Session[]
+  passwordResets PasswordReset[]
+
+  @@index([roleId])
+  @@index([email])
+  @@index([phone])
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  nameBn      String?
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       User[]
+}
+
+model Permission {
+  id          String @id @default(uuid())
+  code        String @unique
+  module      String
+  action      String
+  description String?
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation("UserAuditLogs", fields: [userId], references: [id])
+  action     String
+  module     String
+  entityId   String?
+  entityType String?
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([module])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SchoolSettings {
+  id                 String   @id @default("singleton")
+  schoolName         String
+  schoolNameBn       String?
+  logo               String?
+  eiin               String?
+  address            String?
+  addressBn          String?
+  phone              String?
+  email              String?
+  website            String?
+  establishedYear    Int?
+  motto              String?
+  mottoBn            String?
+  principalName      String?
+  principalSignature String?
+  defaultLanguage    String   @default("en")
+  timezone           String   @default("Asia/Dhaka")
+  currency           String   @default("BDT")
+  studentIdFormat    String   @default("STU-{YEAR}-{SEQ}")
+  receiptFormat      String   @default("RCP-{YEAR}-{SEQ}")
+  sessionTimeout     Int      @default(3600)
+  maxLoginAttempts   Int      @default(5)
+  lockoutDuration    Int      @default(900)
+  smtpHost           String?
+  smtpPort           Int?
+  smtpUser           String?
+  smtpPass           String?
+  smsProvider        String?
+  smsApiKey          String?
+  smsSenderId        String?
+  s3Endpoint         String?
+  s3Bucket           String?
+  s3AccessKey        String?
+  s3SecretKey        String?
+  s3Region           String?
+  backupSchedule     String?
+  backupRetention    Int      @default(30)
+  updatedAt          DateTime @updatedAt
+  updatedBy          String?
+}
+8.3 Academic Structure
+prisma
+model AcademicSession {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  nameBn    String?
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean   @default(false)
+  isCurrent Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  classes       Class[]
+  enrollments   Enrollment[]
+  exams         Exam[]
+  feeStructures FeeStructure[]
+  routines      Routine[]
+  attendances   Attendance[]
+  promotions    PromotionBatch[]
+
+  @@index([isActive])
+  @@index([isCurrent])
+}
+
+model Class {
+  id           String    @id @default(uuid())
+  name         String
+  nameBn       String?
+  numericLevel Int?
+  capacity     Int       @default(50)
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  sessionId String
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+
+  sections       Section[]
+  subjects       ClassSubject[]
+  enrollments    Enrollment[]
+  routines       Routine[]
+  exams          Exam[]
+  feeStructures  FeeStructure[]
+  promotionsFrom PromotionBatch[] @relation("FromClass")
+  promotionsTo   PromotionBatch[] @relation("ToClass")
+
+  @@unique([sessionId, name])
+  @@index([sessionId])
+}
+
+model Section {
+  id         String    @id @default(uuid())
+  name       String
+  nameBn     String?
+  capacity   Int       @default(40)
+  roomNumber String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  classId String
+  class   Class  @relation(fields: [classId], references: [id])
+
+  classTeacherId String?
+  classTeacher   Teacher? @relation("ClassTeacher", fields: [classTeacherId], references: [id])
+
+  enrollments Enrollment[]
+  routines    Routine[]
+  exams       Exam[]
+  attendances Attendance[]
+  homework    Homework[]
+
+  @@unique([classId, name])
+  @@index([classId])
+}
+
+model Subject {
+  id             String    @id @default(uuid())
+  name           String
+  nameBn         String?
+  code           String    @unique
+  fullMarks      Int       @default(100)
+  passMarks      Int       @default(33)
+  hasCQ          Boolean   @default(true)
+  hasMCQ         Boolean   @default(true)
+  hasPractical   Boolean   @default(false)
+  cqMarks        Int?      @default(70)
+  mcqMarks       Int?      @default(30)
+  practicalMarks Int?      @default(0)
+  isOptional     Boolean   @default(false)
+  order          Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  classSubjects        ClassSubject[]
+  exams                ExamSubject[]
+  marks                Mark[]
+  routines             Routine[]
+  homework             Homework[]
+  teacherAssignments   TeacherSubject[]
+  classSubjectTeachers ClassSubjectTeacher[]
+
+  @@index([code])
+}
+
+model ClassSubject {
+  id           String   @id @default(uuid())
+  classId      String
+  class        Class    @relation(fields: [classId], references: [id])
+  subjectId    String
+  subject      Subject  @relation(fields: [subjectId], references: [id])
+  isCompulsory Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  teachers ClassSubjectTeacher[]
+
+  @@unique([classId, subjectId])
+  @@index([classId])
+  @@index([subjectId])
+}
+
+model ClassSubjectTeacher {
+  id             String       @id @default(uuid())
+  classSubjectId String
+  classSubject   ClassSubject @relation(fields: [classSubjectId], references: [id])
+  teacherId      String
+  teacher        Teacher      @relation(fields: [teacherId], references: [id])
+  sessionId      String
+  session        AcademicSession @relation(fields: [sessionId], references: [id])
+  createdAt      DateTime     @default(now())
+
+  @@unique([classSubjectId, teacherId, sessionId])
+}
+
+model TeacherSubject {
+  id        String          @id @default(uuid())
+  teacherId String
+  teacher   Teacher         @relation(fields: [teacherId], references: [id])
+  subjectId String
+  subject   Subject         @relation(fields: [subjectId], references: [id])
+  sessionId String
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  createdAt DateTime        @default(now())
+
+  @@unique([teacherId, subjectId, sessionId])
+}
+8.4 People
+prisma
+model Teacher {
+  id            String    @id @default(uuid())
+  employeeId    String    @unique
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id])
+  name          String
+  nameBn        String?
+  photo         String?
+  gender        Gender
+  dateOfBirth   DateTime
+  bloodGroup    String?
+  phone         String
+  email         String?
+  address       String?
+  qualification String?
+  experience    String?
+  joinDate      DateTime
+  designation   String?
+  department    String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  classTeacherOf Section[]              @relation("ClassTeacher")
+  subjects       TeacherSubject[]
+  classSubjects  ClassSubjectTeacher[]
+  routines       Routine[]
+  attendances    TeacherAttendance[]
+  examsCreated   Exam[]                 @relation("ExamCreator")
+  marksEntered   Mark[]                 @relation("MarkEnterer")
+  homeworks      Homework[]
+  leaves         LeaveApplication[]
+  salaries       SalaryPayment[]
+
+  @@index([employeeId])
+  @@index([userId])
+}
+
+model Staff {
+  id          String    @id @default(uuid())
+  employeeId  String    @unique
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id])
+  name        String
+  nameBn      String?
+  photo       String?
+  gender      Gender
+  dateOfBirth DateTime
+  bloodGroup  String?
+  phone       String
+  email       String?
+  address     String?
+  designation String
+  department  String?
+  joinDate    DateTime
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  attendances StaffAttendance[]
+  salaries    SalaryPayment[]
+
+  @@index([employeeId])
+  @@index([userId])
+}
+
+model Student {
+  id                  String        @id @default(uuid())
+  studentId           String        @unique
+  userId              String?       @unique
+  user                User?         @relation(fields: [userId], references: [id])
+  name                String
+  nameBn              String?
+  photo               String?
+  gender              Gender
+  dateOfBirth         DateTime
+  birthRegistrationNo String?
+  bloodGroup          String?
+  religion            String?
+  nationality         String        @default("Bangladeshi")
+  fatherName          String
+  fatherNameBn        String?
+  fatherOccupation    String?
+  fatherPhone         String?
+  motherName          String
+  motherNameBn        String?
+  motherOccupation    String?
+  motherPhone         String?
+  guardianName        String?
+  guardianPhone       String?
+  emergencyContact    String?
+  presentAddress      String?
+  permanentAddress    String?
+  previousSchool      String?
+  admissionDate       DateTime
+  status              StudentStatus @default(ACTIVE)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  deletedAt           DateTime?
+
+  enrollments         Enrollment[]
+  attendances         Attendance[]
+  marks               Mark[]
+  examResults         ExamResult[]
+  fees                FeePayment[]
+  feeDues             FeeDue[]
+  documents           StudentDocument[]
+  libraryIssues       BookIssue[]
+  transportAssignment TransportAssignment?
+  homeworkSubmissions HomeworkSubmission[]
+  parentLinks         ParentStudent[]
+  certificates        Certificate[]
+  promotions          PromotionStudent[]
+
+  @@index([studentId])
+  @@index([userId])
+  @@index([status])
+  @@index([name])
+  @@index([fatherPhone])
+  @@index([guardianPhone])
+}
+
+model Parent {
+  id         String    @id @default(uuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id])
+  name       String
+  nameBn     String?
+  phone      String
+  email      String?
+  occupation String?
+  address    String?
+  relation   String    @default("FATHER")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  children ParentStudent[]
+
+  @@index([userId])
+  @@index([phone])
+}
+
+model ParentStudent {
+  parentId  String
+  parent    Parent   @relation(fields: [parentId], references: [id])
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id])
+  relation  String   @default("FATHER")
+  isPrimary Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@id([parentId, studentId])
+}
+8.5 Enrollment (CRITICAL — never overwrite)
+prisma
+model Enrollment {
+  id            String           @id @default(uuid())
+  studentId     String
+  student       Student          @relation(fields: [studentId], references: [id])
+  sessionId     String
+  session       AcademicSession  @relation(fields: [sessionId], references: [id])
+  classId       String
+  class         Class            @relation(fields: [classId], references: [id])
+  sectionId     String
+  section       Section          @relation(fields: [sectionId], references: [id])
+  roll          Int
+  isActive      Boolean          @default(true)
+  status        EnrollmentStatus @default(ACTIVE)
+  promotionDate DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([studentId, sessionId])
+  @@unique([sessionId, classId, sectionId, roll])
+  @@index([studentId])
+  @@index([sessionId])
+  @@index([classId])
+  @@index([sectionId])
+}
+8.6 Admission
+prisma
+model AdmissionApplication {
+  id                  String          @id @default(uuid())
+  applicationNo       String          @unique
+  sessionId           String
+  appliedClassId      String
+  appliedClassName    String
+  status              AdmissionStatus @default(PENDING)
+
+  name                String
+  nameBn              String?
+  gender              Gender
+  dateOfBirth         DateTime
+  birthRegistrationNo String?
+  bloodGroup          String?
+  religion            String?
+
+  fatherName          String
+  fatherOccupation    String?
+  fatherPhone         String?
+  motherName          String
+  motherOccupation    String?
+  motherPhone         String?
+  guardianName        String?
+  guardianPhone       String?
+
+  presentAddress      String?
+  permanentAddress    String?
+
+  previousSchool      String?
+  previousClass       String?
+
+  phone               String
+  email               String?
+
+  photo               String?
+  birthCertificate    String?
+  previousMarksheet   String?
+
+  applicationFee      Float?
+  paymentStatus       String          @default("PENDING")
+  paymentRef          String?
+
+  reviewedBy          String?
+  reviewedAt          DateTime?
+  reviewNotes         String?
+
+  studentId           String?         @unique
+  admissionDate       DateTime?
+  rejectionReason     String?
+
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([applicationNo])
+  @@index([status])
+  @@index([sessionId])
+  @@index([phone])
+}
+8.7 Attendance
+prisma
+model Attendance {
+  id        String           @id @default(uuid())
+  studentId String
+  student   Student          @relation(fields: [studentId], references: [id])
+  sessionId String
+  session   AcademicSession  @relation(fields: [sessionId], references: [id])
+  classId   String
+  sectionId String
+  section   Section          @relation(fields: [sectionId], references: [id])
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  remarks   String?
+  markedBy  String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([studentId, date])
+  @@index([studentId])
+  @@index([date])
+  @@index([classId, sectionId, date])
+  @@index([sessionId])
+}
+
+model TeacherAttendance {
+  id        String           @id @default(uuid())
+  teacherId String
+  teacher   Teacher          @relation(fields: [teacherId], references: [id])
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  remarks   String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([teacherId, date])
+  @@index([date])
+}
+
+model StaffAttendance {
+  id        String           @id @default(uuid())
+  staffId   String
+  staff     Staff            @relation(fields: [staffId], references: [id])
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  remarks   String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([staffId, date])
+  @@index([date])
+}
+8.8 Routine
+prisma
+model Routine {
+  id         String           @id @default(uuid())
+  sessionId  String
+  session    AcademicSession  @relation(fields: [sessionId], references: [id])
+  classId    String
+  class      Class            @relation(fields: [classId], references: [id])
+  sectionId  String
+  section    Section          @relation(fields: [sectionId], references: [id])
+  dayOfWeek  DayOfWeek
+  period     Int
+  startTime  String
+  endTime    String
+  subjectId  String?
+  subject    Subject?         @relation(fields: [subjectId], references: [id])
+  teacherId  String?
+  teacher    Teacher?         @relation(fields: [teacherId], references: [id])
+  roomNumber String?
+  isBreak    Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([sessionId, classId, sectionId, dayOfWeek, period])
+  @@index([teacherId, dayOfWeek])
+  @@index([roomNumber, dayOfWeek])
+}
+8.9 Examination & Results
+prisma
+model Exam {
+  id          String           @id @default(uuid())
+  name        String
+  nameBn      String?
+  sessionId   String
+  session     AcademicSession  @relation(fields: [sessionId], references: [id])
+  classId     String
+  class       Class            @relation(fields: [classId], references: [id])
+  sectionId   String?
+  section     Section?         @relation(fields: [sectionId], references: [id])
+  examType    ExamType
+  startDate   DateTime
+  endDate     DateTime
+  status      ExamStatus       @default(DRAFT)
+  isPublished Boolean          @default(false)
+  publishedAt DateTime?
+  publishedBy String?
+  createdBy   String
+  creator     Teacher          @relation("ExamCreator", fields: [createdBy], references: [id])
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  subjects ExamSubject[]
+  marks    Mark[]
+  results  ExamResult[]
+  routines ExamRoutine[]
+
+  @@index([sessionId, classId])
+  @@index([status])
+  @@index([isPublished])
+}
+
+model ExamSubject {
+  id             String    @id @default(uuid())
+  examId         String
+  exam           Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        Subject   @relation(fields: [subjectId], references: [id])
+  fullMarks      Int
+  passMarks      Int
+  cqMarks        Int?
+  mcqMarks       Int?
+  practicalMarks Int?
+  examDate       DateTime?
+  startTime      String?
+  endTime        String?
+
+  marks Mark[]
+
+  @@unique([examId, subjectId])
+}
+
+model ExamRoutine {
+  id         String   @id @default(uuid())
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id])
+  examDate   DateTime
+  startTime  String
+  endTime    String
+  roomNumber String?
+
+  @@index([examId, examDate])
+}
+
+model Mark {
+  id             String      @id @default(uuid())
+  examId         String
+  exam           Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  examSubjectId  String
+  examSubject    ExamSubject @relation(fields: [examSubjectId], references: [id])
+  studentId      String
+  student        Student     @relation(fields: [studentId], references: [id])
+  subjectId      String
+  subject        Subject     @relation(fields: [subjectId], references: [id])
+
+  cqMarks        Float?
+  mcqMarks       Float?
+  practicalMarks Float?
+  totalMarks     Float?
+  grade          String?
+  gradePoint     Float?
+
+  isAbsent       Boolean     @default(false)
+  remarks        String?
+
+  enteredBy      String
+  enterer        Teacher     @relation("MarkEnterer", fields: [enteredBy], references: [id])
+  enteredAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([examId, examSubjectId, studentId])
+  @@index([examId])
+  @@index([studentId])
+  @@index([subjectId])
+}
+
+model ExamResult {
+  id              String   @id @default(uuid())
+  examId          String
+  exam            Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         Student  @relation(fields: [studentId], references: [id])
+  sessionId       String
+  classId         String
+  sectionId       String
+
+  totalMarks      Float
+  totalGradePoint Float
+  gpa             Float
+  grade           String
+  isPassed        Boolean
+  position        Int?
+  sectionPosition Int?
+
+  isPublished     Boolean  @default(false)
+  publishedAt     DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  subjectResults  SubjectResult[]
+
+  @@unique([examId, studentId])
+  @@index([examId])
+  @@index([studentId])
+  @@index([isPublished])
+}
+
+model SubjectResult {
+  id             String     @id @default(uuid())
+  examResultId   String
+  examResult     ExamResult @relation(fields: [examResultId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subjectName    String
+  fullMarks      Int
+  obtainedMarks  Float
+  grade          String
+  gradePoint     Float
+  isAbsent       Boolean    @default(false)
+
+  @@unique([examResultId, subjectId])
+}
+
+model GradingScale {
+  id        String   @id @default(uuid())
+  name      String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  ranges GradeRange[]
+}
+
+model GradeRange {
+  id             String       @id @default(uuid())
+  gradingScaleId String
+  gradingScale   GradingScale @relation(fields: [gradingScaleId], references: [id], onDelete: Cascade)
+  minMarks       Float
+  maxMarks       Float
+  grade          String
+  gradePoint     Float
+  description    String?
+  order          Int
+
+  @@index([gradingScaleId, order])
+}
+8.10 Promotion
+prisma
+model PromotionBatch {
+  id            String           @id @default(uuid())
+  name          String
+  fromSessionId String
+  fromSession   AcademicSession  @relation(fields: [fromSessionId], references: [id])
+  toSessionId   String
+  toSession     AcademicSession  @relation(fields: [toSessionId], references: [id])
+  fromClassId   String
+  fromClass     Class            @relation("FromClass", fields: [fromClassId], references: [id])
+  toClassId     String?
+  toClass       Class?           @relation("ToClass", fields: [toClassId], references: [id])
+  promotionType PromotionType
+  status        PromotionStatus  @default(DRAFT)
+  totalStudents Int
+  promotedCount Int              @default(0)
+  createdBy     String
+  createdAt     DateTime         @default(now())
+  completedAt   DateTime?
+
+  students PromotionStudent[]
+
+  @@index([fromSessionId])
+  @@index([toSessionId])
+  @@index([status])
+}
+
+model PromotionStudent {
+  id              String                  @id @default(uuid())
+  batchId         String
+  batch           PromotionBatch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         Student                 @relation(fields: [studentId], references: [id])
+  oldEnrollmentId String
+  newEnrollmentId String?
+  oldRoll         Int
+  newRoll         Int?
+  finalGPA        Float?
+  isPassed        Boolean?
+  status          PromotionStudentStatus  @default(PENDING)
+  remarks         String?
+
+  @@unique([batchId, studentId])
+  @@index([batchId])
+  @@index([studentId])
+}
+8.11 Fees & Finance
+prisma
+model FeeType {
+  id          String   @id @default(uuid())
+  name        String
+  nameBn      String?
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  feeStructures FeeStructureItem[]
+}
+
+model FeeStructure {
+  id        String          @id @default(uuid())
+  name      String
+  sessionId String
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  classId   String
+  class     Class           @relation(fields: [classId], references: [id])
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  items FeeStructureItem[]
+
+  @@unique([sessionId, classId])
+}
+
+model FeeStructureItem {
+  id             String       @id @default(uuid())
+  feeStructureId String
+  feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  feeTypeId      String
+  feeType        FeeType      @relation(fields: [feeTypeId], references: [id])
+  amount         Float
+  frequency      FeeFrequency
+  isOptional     Boolean      @default(false)
+
+  @@unique([feeStructureId, feeTypeId])
+}
+
+model FeeDue {
+  id         String    @id @default(uuid())
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id])
+  sessionId  String
+  classId    String
+  feeTypeId  String
+  amount     Float
+  paidAmount Float     @default(0)
+  dueAmount  Float
+  month      Int?
+  year       Int?
+  dueDate    DateTime
+  status     FeeStatus @default(PENDING)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  payments FeePaymentAllocation[]
+
+  @@index([studentId, status])
+  @@index([sessionId, month, year])
+}
+
+model FeePayment {
+  id             String        @id @default(uuid())
+  receiptNo      String        @unique
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id])
+  sessionId      String
+  classId        String
+  totalAmount    Float
+  discount       Float         @default(0)
+  fine           Float         @default(0)
+  paidAmount     Float
+  paymentMethod  PaymentMethod
+  transactionRef String?
+  paymentDate    DateTime
+  receivedBy     String
+  remarks        String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  allocations FeePaymentAllocation[]
+
+  @@index([studentId])
+  @@index([receiptNo])
+  @@index([paymentDate])
+}
+
+model FeePaymentAllocation {
+  id        String     @id @default(uuid())
+  paymentId String
+  payment   FeePayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  dueId     String
+  due       FeeDue     @relation(fields: [dueId], references: [id])
+  amount    Float
+
+  @@unique([paymentId, dueId])
+}
+
+model Discount {
+  id         String       @id @default(uuid())
+  studentId  String
+  sessionId  String
+  feeTypeId  String?
+  type       DiscountType
+  value      Float
+  reason     String
+  approvedBy String
+  validFrom  DateTime
+  validUntil DateTime?
+  isActive   Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+
+  @@index([studentId])
+}
+
+model AccountCategory {
+  id       String           @id @default(uuid())
+  name     String
+  nameBn   String?
+  type     AccountType
+  parentId String?
+  parent   AccountCategory? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children AccountCategory[] @relation("CategoryHierarchy")
+  isActive Boolean          @default(true)
+
+  transactions AccountTransaction[]
+}
+
+model AccountTransaction {
+  id              String          @id @default(uuid())
+  categoryId      String
+  category        AccountCategory @relation(fields: [categoryId], references: [id])
+  type            TransactionType
+  amount          Float
+  description     String
+  referenceType   String?
+  referenceId     String?
+  transactionDate DateTime
+  paymentMethod   String?
+  createdBy       String
+  createdAt       DateTime        @default(now())
+
+  @@index([categoryId])
+  @@index([transactionDate])
+  @@index([type])
+}
+
+model SalaryStructure {
+  id                 String       @id @default(uuid())
+  employeeId         String
+  employeeType       EmployeeType
+  basicSalary        Float
+  houseAllowance     Float        @default(0)
+  medicalAllowance   Float        @default(0)
+  transportAllowance Float        @default(0)
+  otherAllowances    Float        @default(0)
+  providentFund      Float        @default(0)
+  taxDeduction       Float        @default(0)
+  otherDeductions    Float        @default(0)
+  effectiveFrom      DateTime
+  isActive           Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+
+  @@index([employeeId, employeeType])
+}
+
+model SalaryPayment {
+  id            String       @id @default(uuid())
+  employeeId    String
+  employeeType  EmployeeType
+  teacherId     String?
+  teacher       Teacher?     @relation(fields: [teacherId], references: [id])
+  staffId       String?
+  staff         Staff?       @relation(fields: [staffId], references: [id])
+  month         Int
+  year          Int
+  basicSalary   Float
+  allowances    Float
+  deductions    Float
+  bonus         Float        @default(0)
+  advance       Float        @default(0)
+  netSalary     Float
+  paymentDate   DateTime?
+  paymentMethod String?
+  status        SalaryStatus @default(PENDING)
+  remarks       String?
+  createdBy     String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([employeeId, employeeType, month, year])
+  @@index([month, year])
+  @@index([status])
+}
+8.12 Library
+prisma
+model BookCategory {
+  id          String  @id @default(uuid())
+  name        String
+  nameBn      String?
+  description String?
+
+  books Book[]
+}
+
+model Book {
+  id              String        @id @default(uuid())
+  isbn            String?       @unique
+  title           String
+  titleBn         String?
+  author          String
+  publisher       String?
+  categoryId      String?
+  category        BookCategory? @relation(fields: [categoryId], references: [id])
+  edition         String?
+  language        String        @default("English")
+  totalCopies     Int
+  availableCopies Int
+  shelfLocation   String?
+  coverImage      String?
+  description     String?
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  issues BookIssue[]
+
+  @@index([title])
+  @@index([author])
+  @@index([categoryId])
+}
+
+model BookIssue {
+  id         String          @id @default(uuid())
+  bookId     String
+  book       Book            @relation(fields: [bookId], references: [id])
+  studentId  String?
+  student    Student?        @relation(fields: [studentId], references: [id])
+  teacherId  String?
+  issueDate  DateTime        @default(now())
+  dueDate    DateTime
+  returnDate DateTime?
+  fine       Float           @default(0)
+  status     BookIssueStatus @default(ISSUED)
+  issuedBy   String
+  createdAt  DateTime        @default(now())
+
+  @@index([bookId])
+  @@index([studentId])
+  @@index([status])
+}
+8.13 Inventory
+prisma
+model InventoryCategory {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  items InventoryItem[]
+}
+
+model InventoryItem {
+  id           String             @id @default(uuid())
+  name         String
+  code         String?            @unique
+  categoryId   String?
+  category     InventoryCategory? @relation(fields: [categoryId], references: [id])
+  unit         String             @default("pcs")
+  currentStock Int                @default(0)
+  minimumStock Int                @default(0)
+  unitPrice    Float?
+  description  String?
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  transactions InventoryTransaction[]
+
+  @@index([name])
+  @@index([code])
+}
+
+model InventoryTransaction {
+  id              String                   @id @default(uuid())
+  itemId          String
+  item            InventoryItem            @relation(fields: [itemId], references: [id])
+  type            InventoryTransactionType
+  quantity        Int
+  unitPrice       Float?
+  totalPrice      Float?
+  reference       String?
+  notes           String?
+  transactionDate DateTime
+  createdBy       String
+  createdAt       DateTime                 @default(now())
+
+  @@index([itemId])
+  @@index([transactionDate])
+}
+8.14 Transport
+prisma
+model Vehicle {
+  id             String   @id @default(uuid())
+  registrationNo String   @unique
+  name           String
+  model          String?
+  capacity       Int
+  driverName     String
+  driverPhone    String
+  helperName     String?
+  helperPhone    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  routes      TransportRoute[]
+  maintenance VehicleMaintenance[]
+}
+
+model TransportRoute {
+  id        String   @id @default(uuid())
+  name      String
+  vehicleId String?
+  vehicle   Vehicle? @relation(fields: [vehicleId], references: [id])
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  stops       TransportStop[]
+  assignments TransportAssignment[]
+}
+
+model TransportStop {
+  id         String         @id @default(uuid())
+  routeId    String
+  route      TransportRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  name       String
+  pickupTime String?
+  dropTime   String?
+  order      Int
+
+  @@index([routeId])
+}
+
+model TransportAssignment {
+  id           String         @id @default(uuid())
+  studentId    String         @unique
+  student      Student        @relation(fields: [studentId], references: [id])
+  routeId      String
+  route        TransportRoute @relation(fields: [routeId], references: [id])
+  pickupStopId String?
+  dropStopId   String?
+  monthlyFee   Float
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+}
+
+model VehicleMaintenance {
+  id              String   @id @default(uuid())
+  vehicleId       String
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id])
+  type            String
+  description     String
+  cost            Float
+  maintenanceDate DateTime
+  nextDueDate     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([vehicleId])
+}
+8.15 Communication
+prisma
+model Notice {
+  id          String         @id @default(uuid())
+  title       String
+  titleBn     String?
+  content     String
+  contentBn   String?
+  type        NoticeType
+  audience    NoticeAudience
+  classId     String?
+  sectionId   String?
+  isUrgent    Boolean        @default(false)
+  publishAt   DateTime?
+  expireAt    DateTime?
+  isPublished Boolean        @default(false)
+  attachments String[]
+  createdBy   String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([isPublished])
+  @@index([type])
+  @@index([audience])
+}
+
+model Event {
+  id            String    @id @default(uuid())
+  title         String
+  titleBn       String?
+  description   String?
+  descriptionBn String?
+  location      String?
+  startDate     DateTime
+  endDate       DateTime?
+  allDay        Boolean   @default(false)
+  type          EventType
+  isPublic      Boolean   @default(true)
+  color         String?
+  attachments   String[]
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([startDate])
+  @@index([type])
+}
+
+model Notification {
+  id            String           @id @default(uuid())
+  userId        String
+  title         String
+  body          String
+  type          NotificationType
+  referenceType String?
+  referenceId   String?
+  isRead        Boolean          @default(false)
+  readAt        DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model NotificationLog {
+  id          String    @id @default(uuid())
+  channel     String
+  recipient   String
+  subject     String?
+  content     String
+  status      String
+  error       String?
+  provider    String?
+  providerRef String?
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status])
+  @@index([channel])
+}
+8.16 Homework
+prisma
+model Homework {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  classId     String
+  sectionId   String
+  section     Section   @relation(fields: [sectionId], references: [id])
+  subjectId   String
+  subject     Subject   @relation(fields: [subjectId], references: [id])
+  teacherId   String
+  teacher     Teacher   @relation(fields: [teacherId], references: [id])
+  dueDate     DateTime
+  attachments String[]
+  maxMarks    Float?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  submissions HomeworkSubmission[]
+
+  @@index([classId, sectionId])
+  @@index([teacherId])
+  @@index([dueDate])
+}
+
+model HomeworkSubmission {
+  id          String    @id @default(uuid())
+  homeworkId  String
+  homework    Homework  @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     Student   @relation(fields: [studentId], references: [id])
+  content     String?
+  attachments String[]
+  submittedAt DateTime  @default(now())
+  marks       Float?
+  feedback    String?
+  isLate      Boolean   @default(false)
+  reviewedAt  DateTime?
+  reviewedBy  String?
+
+  @@unique([homeworkId, studentId])
+  @@index([studentId])
+}
+8.17 Leave & Documents
+prisma
+model LeaveApplication {
+  id              String      @id @default(uuid())
+  teacherId       String?
+  teacher         Teacher?    @relation(fields: [teacherId], references: [id])
+  staffId         String?
+  type            LeaveType
+  startDate       DateTime
+  endDate         DateTime
+  reason          String
+  status          LeaveStatus @default(PENDING)
+  approvedBy      String?
+  approvedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime    @default(now())
+
+  @@index([teacherId])
+  @@index([status])
+}
+
+model StudentDocument {
+  id         String   @id @default(uuid())
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  name       String
+  type       String
+  fileUrl    String
+  uploadedAt DateTime @default(now())
+  uploadedBy String
+
+  @@index([studentId])
+}
+
+model Certificate {
+  id            String          @id @default(uuid())
+  certificateNo String          @unique
+  studentId     String
+  student       Student         @relation(fields: [studentId], references: [id])
+  type          CertificateType
+  issueDate     DateTime
+  data          Json
+  qrCode        String?
+  issuedBy      String
+  createdAt     DateTime        @default(now())
+
+  @@index([studentId])
+  @@index([certificateNo])
+}
+8.18 CMS
+prisma
+model WebPage {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  title           String
+  titleBn         String?
+  content         String
+  contentBn       String?
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean  @default(false)
+  showInMenu      Boolean  @default(true)
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model GalleryImage {
+  id          String   @id @default(uuid())
+  title       String?
+  imageUrl    String
+  category    String?
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+8.19 Migration
+After saving prisma/schema.prisma:
+
+Run npx prisma format
+
+Run npx prisma generate
+
+Ensure the local Docker PostgreSQL is running (docker compose up -d)
+
+Run npx prisma migrate dev --name init
+
+If migration fails, report the exact error. Do NOT run db push --accept-data-loss. Do NOT reset.
+
+Report the exact output.
+
+============================================================
+
+STEP 9 — PRISMA CLIENT AND DATABASE UTILITIES
+============================================================
+
+Create src/lib/db/prisma.ts:
+
+typescript
+import { PrismaClient } from "@prisma/client";
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
+
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    log:
+      process.env.NODE_ENV === "development"
+        ? ["query", "error", "warn"]
+        : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}
+Create src/lib/db/transaction.ts with a simple wrapper:
+
+typescript
+import { prisma } from "./prisma";
+import { Prisma } from "@prisma/client";
+
+export type TransactionClient = Prisma.TransactionClient;
+
+export async function runInTransaction<T>(
+  fn: (tx: TransactionClient) => Promise<T>,
+  options?: { timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel }
+): Promise<T> {
+  return prisma.$transaction(fn, {
+    timeout: options?.timeout ?? 15000,
+    isolationLevel: options?.isolationLevel,
+  });
+}
+============================================================
+
+STEP 10 — ERROR INFRASTRUCTURE
+============================================================
+
+Create src/lib/errors/app-error.ts:
+
+typescript
+export class AppError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+    public statusCode: number = 400,
+    public details?: Record<string, unknown>
+  ) {
+    super(message);
+    this.name = "AppError";
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(resource: string, id?: string) {
+    super(`${resource} not found${id ? `: ${id}` : ""}`, "NOT_FOUND", 404);
+    this.name = "NotFoundError";
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  constructor(message = "Unauthorized") {
+    super(message, "UNAUTHORIZED", 401);
+    this.name = "UnauthorizedError";
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "Forbidden") {
+    super(message, "FORBIDDEN", 403);
+    this.name = "ForbiddenError";
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message: string, details?: Record<string, unknown>) {
+    super(message, "VALIDATION_ERROR", 422, details);
+    this.name = "ValidationError";
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(message, "CONFLICT", 409);
+    this.name = "ConflictError";
+  }
+}
+Create src/lib/errors/error-handler.ts:
+
+typescript
+import { AppError } from "./app-error";
+import { ZodError } from "zod";
+import { Prisma } from "@prisma/client";
+
+export type SerializedError = {
+  message: string;
+  code: string;
+  statusCode: number;
+  details?: unknown;
+};
+
+export function serializeError(error: unknown): SerializedError {
+  if (error instanceof AppError) {
+    return {
+      message: error.message,
+      code: error.code,
+      statusCode: error.statusCode,
+      details: error.details,
+    };
+  }
+
+  if (error instanceof ZodError) {
+    return {
+      message: "Validation failed",
+      code: "VALIDATION_ERROR",
+      statusCode: 422,
+      details: error.flatten(),
+    };
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") {
+      return {
+        message: "A record with this value already exists",
+        code: "DUPLICATE",
+        statusCode: 409,
+        details: error.meta,
+      };
+    }
+    if (error.code === "P2025") {
+      return {
+        message: "Record not found",
+        code: "NOT_FOUND",
+        statusCode: 404,
+      };
+    }
+  }
+
+  return {
+    message: "Internal server error",
+    code: "INTERNAL_ERROR",
+    statusCode: 500,
+  };
+}
+
+export function logError(error: unknown, context?: string) {
+  if (process.env.NODE_ENV !== "test") {
+    // eslint-disable-next-line no-console
+    console.error(`[Error${context ? `: ${context}` : ""}]`, error);
+  }
+}
+============================================================
+
+STEP 11 — UTILITIES AND CONSTANTS
+============================================================
+
+Create these utility files. All exports fully typed. No any.
+
+src/lib/utils/cn.ts
+typescript
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+src/lib/utils/format.ts
+Provide these exports (all typed):
+
+formatCurrency(amount: number, currency = "BDT"): string → ৳ 1,234.56
+
+formatDate(date: Date | string, format?: string): string — default dd/MM/yyyy
+
+formatDateTime(date: Date | string): string — default dd/MM/yyyy HH:mm
+
+formatNumber(value: number): string — with comma grouping
+
+formatPercentage(value: number, decimals = 2): string — 12.34%
+
+toBanglaNumber(value: number | string): string — convert digits
+
+toEnglishNumber(value: string): string — convert Bangla digits to English
+
+Use date-fns for dates.
+
+src/lib/utils/date.ts
+startOfDay, endOfDay (re-export or wrap date-fns)
+
+isDateInRange(date, from, to): boolean
+
+addDays, addMonths (wrap)
+
+getCurrentAcademicYear(): { start: number; end: number }
+
+src/lib/utils/id-generator.ts
+Implement, all returning strings:
+
+generateStudentId(year: number, sequence: number): string
+Format from settings: STU-{YEAR}-{SEQ} → STU-2025-0001 (sequence zero-padded to 4 digits)
+
+generateReceiptNo(year: number, sequence: number): string → RCP-2025-0001
+
+generateApplicationNo(year: number, sequence: number): string → ADM-2025-0001
+
+generateEmployeeId(prefix: "TCH" | "STF", year: number, sequence: number): string → TCH-2025-0001
+
+generateCertificateNo(prefix: string, year: number, sequence: number): string → CERT-2025-0001
+
+Each function should accept a format override and support {YEAR}, {SEQ} tokens. Do not hit the database from these; they are pure formatters.
+
+src/lib/utils/string.ts
+slugify(input: string): string
+
+truncate(input: string, length: number): string
+
+capitalize(input: string): string
+
+src/lib/constants/permissions.ts
+Define all permission codes as a const object and derive a PermissionCode type. Include at minimum these modules:
+
+user, role, permission, setting, session, class, section, subject, admission, student, teacher, staff, parent, enrollment, attendance, routine, exam, mark, result, promotion, fee, payment, discount, income, expense, payroll, library, inventory, transport, notice, event, notification, homework, certificate, report, audit, backup, cms.
+
+Actions (where sensible per module): view, create, edit, delete, approve, publish, export, manage.
+
+Export:
+
+ALL_PERMISSIONS: { code: string; module: string; action: string; description: string }[]
+
+PERMISSIONS_BY_MODULE: Record<string, string[]>
+
+Ensure NO duplicates.
+
+src/lib/constants/roles.ts
+Define:
+
+typescript
+export type DefaultRoleDefinition = {
+  name: string;
+  nameBn: string;
+  description: string;
+  isSystem: boolean;
+  permissionCodes: string[] | "*"; // "*" means all permissions
+};
+
+export const DEFAULT_ROLES: DefaultRoleDefinition[] = [ /* 9 roles */ ];
+Roles and permission mapping:
+
+Super Admin — permissionCodes: "*"
+
+Admission Officer — admission:*, student:view/create/edit/export, class:view, section:view, notice:view, report:view/export
+
+Exam Controller — exam:*, mark:*, result:*, promotion:*, class:view, section:view, subject:view, student:view, teacher:view, routine:view, report:view/export, certificate:view/create/print (only if certificate:print exists; otherwise omit)
+
+Accounts Officer — fee:*, payment:*, discount:*, income:*, expense:*, payroll:*, student:view, class:view, section:view, report:view/export
+
+Teacher — attendance:view/create/edit, mark:view/create/edit, homework:*, student:view, class:view, section:view, subject:view, routine:view, notice:view
+
+Librarian — library:*, student:view, teacher:view, report:view
+
+Transport Manager — transport:*, student:view, report:view
+
+Student — student:view, attendance:view, result:view, homework:view, fee:view, payment:view, routine:view, notice:view
+
+Parent — student:view, attendance:view, result:view, homework:view, fee:view, payment:view, routine:view, notice:view
+
+src/lib/constants/app.constants.ts
+typescript
+export const APP_NAME = "School Management System";
+export const DEFAULT_PAGE_SIZE = 20;
+export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+export const PAYMENT_METHODS = ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK_TRANSFER", "CHEQUE", "ONLINE"] as const;
+export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE", "LEAVE", "HALF_DAY"] as const;
+export const EXAM_TYPES = ["FIRST_TERM", "SECOND_TERM", "ANNUAL", "HALF_YEARLY", "TEST", "MODEL_TEST", "FINAL"] as const;
+============================================================
+
+STEP 12 — ENVIRONMENT VALIDATION
+============================================================
+
+Create src/env.ts:
+
+typescript
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  DATABASE_URL: z.string().url(),
+  NEXTAUTH_URL: z.string().url().optional(),
+  NEXTAUTH_SECRET: z.string().optional(),
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  LOCAL_STORAGE_PATH: z.string().default("./storage"),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+});
+
+export const env = envSchema.parse(process.env);
+============================================================
+
+STEP 13 — SEED SCRIPT (IDEMPOTENT)
+============================================================
+
+Create these files:
+
+prisma/seed/index.ts — orchestrator
+
+prisma/seed/permissions.seed.ts
+
+prisma/seed/roles.seed.ts
+
+prisma/seed/grading.seed.ts
+
+prisma/seed/settings.seed.ts
+
+prisma/seed/admin.seed.ts
+
+13.1 Password Hashing
+Use argon2. If argon2 fails to install on the environment, fall back to bcryptjs with 12 rounds. Detect via try/require. Code should prefer argon2id:
+
+typescript
+// argon2id, memory 19456KB, timeCost 2, parallelism 1 — OWASP 2023 baseline
+13.2 Seed Orchestrator Requirements
+prisma/seed/index.ts:
+
+Connect PrismaClient.
+
+Call each seed function in order:
+
+seedPermissions
+
+seedRoles
+
+seedGradingScale
+
+seedSchoolSettings
+
+seedSuperAdmin
+
+Print a clear summary table.
+
+Disconnect.
+
+Exit code 0 on success, 1 on failure.
+
+Wrap each step in try/catch; report which step failed.
+
+13.3 Seed Functions (idempotent)
+seedPermissions — for each permission code from ALL_PERMISSIONS:
+
+upsert by code — create with { code, module, action, description }, update { module, action, description } if exists.
+
+Report count created vs updated.
+
+seedRoles — for each role in DEFAULT_ROLES:
+
+upsert by name (create or update nameBn/description/isSystem).
+
+After role exists, resolve permission IDs:
+
+If permissionCodes === "*", fetch ALL permissions.
+
+Else, fetch permissions whose codes match provided list.
+
+Use rolePermission.deleteMany then createMany for the role (safe idempotent reset of mappings for that role only).
+
+Report per role: number of permissions attached.
+
+seedGradingScale:
+
+If a GradingScale with isDefault: true exists, skip. Otherwise create one named "Standard Grading (Bangladesh)" with isDefault: true and these ranges:
+
+Grade	Min	Max	GP
+A+	80	100	5.00
+A	70	79	4.00
+A-	60	69	3.50
+B	50	59	3.00
+C	40	49	2.00
+D	33	39	1.00
+F	0	32	0.00
+Order them descending by minMarks (A+ = order 1, F = order 7).
+
+seedSchoolSettings:
+
+If SchoolSettings singleton exists, skip.
+
+Else create one with:
+
+schoolName: "Demo High School"
+
+schoolNameBn: "ডেমো উচ্চ বিদ্যালয়"
+
+defaultLanguage: "en"
+
+timezone: "Asia/Dhaka"
+
+currency: "BDT"
+
+studentIdFormat: "STU-{YEAR}-{SEQ}"
+
+receiptFormat: "RCP-{YEAR}-{SEQ}"
+
+leave other fields null
+
+seedSuperAdmin:
+
+Find role by name: "Super Admin".
+
+If a User with email: "admin@school.local" exists, skip creation (idempotent).
+
+Else create:
+
+email: admin@school.local
+
+password (hashed): Admin@123456
+
+name: "Super Admin"
+
+isActive: true
+
+roleId: super admin role id
+
+Print the credentials ONCE with a strong warning to change the password after first login.
+
+Do NOT print the password if the user already exists.
+
+13.4 package.json Seed Config
+Ensure package.json includes:
+
+json
+"prisma": {
+  "seed": "tsx prisma/seed/index.ts"
+}
+And a convenience script:
+
+json
+"scripts": {
+  "db:seed": "tsx prisma/seed/index.ts",
+  "db:migrate": "prisma migrate dev",
+  "db:studio": "prisma studio"
+}
+Report the seed output.
+
+============================================================
+
+STEP 14 — BASE LAYOUT AND SHARED COMPONENTS
+============================================================
+
+14.1 Root Layout — src/app/layout.tsx
+Import Inter and Noto_Sans_Bengali from next/font/google.
+
+Apply the fonts as CSS variables: --font-sans, --font-bangla.
+
+Wrap children in ThemeProvider.
+
+Include <Toaster /> from sonner.
+
+Metadata: title template %s | School Management System, description.
+
+14.2 Theme Provider — src/components/providers/theme-provider.tsx
+typescript
+"use client";
+import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { type ThemeProviderProps } from "next-themes/dist/types";
+
+export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
+  return <NextThemesProvider {...props}>{children}</NextThemesProvider>;
+}
+Root layout uses:
+
+tsx
+<ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+14.3 Sidebar — src/components/layout/sidebar.tsx
+A "use client" component. Requirements:
+
+Collapsible on desktop (icon-only when collapsed).
+
+Slides in as a drawer on mobile via shadcn Sheet.
+
+Shows school name from SchoolSettings (fetch server-side and pass as prop — for now, pass "School Management System" placeholder).
+
+Navigation items are a local constant array with sections:
+
+Main: Dashboard
+
+Academic: Sessions, Classes, Sections, Subjects, Routine
+
+People: Students, Teachers, Staff, Admissions
+
+Exams: Exams, Marks Entry, Results, Promotion
+
+Finance: Fee Structure, Fee Collection, Payments, Accounts, Payroll
+
+Resources: Library, Inventory, Transport
+
+Communication: Notices, Events, Homework
+
+System: Users, Roles, Settings, Audit Logs, Backup
+
+Each item has label, href, icon (lucide). Use placeholders — routes will be wired in later batches. All hrefs must exist as valid strings.
+
+Mark the active item using usePathname().
+
+Include a footer with a "Theme toggle" button (DropdownMenu: Light / Dark / System) and a "Logout" placeholder (disabled button, to be wired in Batch 02).
+
+No permissions logic in this batch — show all items.
+
+14.4 Header — src/components/layout/header.tsx
+A "use client" component. Requirements:
+
+Left: mobile menu toggle (opens sidebar sheet), breadcrumb placeholder.
+
+Right: theme toggle, "Profile" dropdown (avatar + name placeholder "Super Admin" + items Profile / Logout disabled).
+
+Sticky at the top.
+
+14.5 Dashboard Layout — src/components/layout/dashboard-layout.tsx
+Layout wrapper:
+
+tsx
+<div className="flex min-h-screen">
+  <Sidebar />
+  <div className="flex-1 flex flex-col">
+    <Header />
+    <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
+  </div>
+</div>
+Mobile handled inside the Sidebar component via Sheet.
+
+14.6 Shared components
+src/components/shared/page-header.tsx — title, description, right-aligned actions slot.
+
+src/components/shared/empty-state.tsx — icon, title, description, action.
+
+src/components/shared/loading-skeleton.tsx — TableSkeleton, CardSkeleton, FormSkeleton.
+
+src/components/shared/confirm-dialog.tsx — reusable AlertDialog wrapper (no business logic).
+
+src/components/shared/search-input.tsx — controlled input with a debounce-free on-change contract.
+
+src/components/shared/pagination.tsx — simple page controller with page, pageSize, total, onChange.
+
+14.7 Route Group Layouts
+src/app/(dashboard)/layout.tsx — wraps children in DashboardLayout.
+
+src/app/(dashboard)/dashboard/page.tsx — a welcome page that:
+
+Uses PageHeader with title "Dashboard".
+
+Shows 3 placeholder stat cards (Students / Teachers / Fees) — real data comes later.
+
+Shows a note: "Batch 01 foundation. Business modules arrive in later batches."
+
+src/app/(public)/layout.tsx — trivial layout, just renders children (public site built in Batch 15).
+
+src/app/(public)/page.tsx — minimal landing page: school name, tagline, "Login coming soon" link to /dashboard. Replace the default src/app/page.tsx import — the root / route should be under (public) group; delete or blank the default src/app/page.tsx if it conflicts. Since Next.js cannot have both src/app/page.tsx and src/app/(public)/page.tsx, use ONLY the group version and make src/app/page.tsx re-export or delete it.
+
+IMPORTANT for route groups: Do NOT create both src/app/page.tsx and src/app/(public)/page.tsx — they'd both map to /. Delete the default src/app/page.tsx and place the landing page in src/app/(public)/page.tsx. Similarly, (dashboard)/dashboard/page.tsx maps to /dashboard.
+
+14.8 Error Boundary — src/app/error.tsx
+"use client" component receiving { error, reset }. Renders a centered card with:
+
+Title: "Something went wrong"
+
+Message: error.message (truncated) in <pre>.
+
+Buttons: "Try again" (calls reset), "Go home" (<Link href="/">).
+
+14.9 Not Found — src/app/not-found.tsx
+Simple 404 with a link back to /.
+
+============================================================
+
+STEP 15 — MODULE SCAFFOLDING
+============================================================
+
+For every module folder listed in STEP 5, create:
+
+text
+src/modules/[name]/index.ts
+With content:
+
+typescript
+// Module: [name]
+// Scaffolded in Batch 01. Business logic added in subsequent batches.
+export {};
+Create .gitkeep in every empty subfolder (components, services, actions, validations, types, utils, constants).
+
+============================================================
+
+STEP 16 — TYPESCRIPT AND LINT
+============================================================
+
+Ensure these pass with zero errors:
+
+npx tsc --noEmit
+
+npm run lint
+
+npm run build
+
+Common issues to fix proactively:
+
+Missing "use client" in components using hooks (useState, usePathname, useTheme).
+
+Sidebar/Header import from lucide-react — those icons are tree-shaken.
+
+next-themes types: use import type where required.
+
+Avoid any in the sidebar item array — define an interface NavItem.
+
+Seed files: use import { PrismaClient } from "@prisma/client" correctly.
+
+If npm run build fails on any route because it tries to render a client component on the server, add export const dynamic = "force-dynamic" where appropriate — but only if actually needed.
+
+============================================================
+
+STEP 17 — DOCUMENTATION
+============================================================
+
+Create these files under docs/:
+
+docs/PROJECT_STATUS.md
+markdown
+# Project Status
+
+## Current Batch
+Batch 01 — Project Foundation & Complete Database Setup
+
+## Status
+[COMPLETE / IN PROGRESS — mark based on verification]
+
+## Completed in This Batch
+- [list everything actually completed]
+
+## Next Batch
+Batch 02 — Authentication & RBAC
+
+## Known Issues
+- [list any, or "None"]
+
+## CONTINUE FROM HERE
+To resume development:
+1. `docker compose up -d`
+2. `npm install`
+3. `npx prisma migrate dev`
+4. `npx prisma db seed`
+5. `npm run dev`
+
+Next step: implement Batch 02 (Auth + RBAC).
+docs/ARCHITECTURE.md
+Summarize:
+
+Layered architecture (UI, App, Service, Data Access, Infra)
+
+Module-per-feature pattern
+
+Server-first (server components + server actions)
+
+Naming conventions
+
+Error and validation strategy
+
+docs/DATABASE_SCHEMA.md
+List every model with a one-line purpose.
+
+Note all unique constraints and key indexes.
+
+Explicitly state: "Enrollment records MUST NEVER be overwritten."
+
+docs/DEVELOPMENT_ROADMAP.md
+Copy the 17-batch roadmap with checkmarks for batches 00 and 01.
+
+docs/IMPLEMENTATION_LOG.md
+For this batch:
+
+Date
+
+Files created
+
+Commands run and their output
+
+Any deviations from the plan
+
+Migration name applied
+
+docs/TESTING_STATUS.md
+State that this batch has no automated tests (auth arrives in Batch 02). List the manual verification steps performed (dev server, build, seed, dashboard page).
+
+docs/SECURITY_NOTES.md
+Password hashing algorithm and parameters (argon2id, or bcrypt fallback).
+
+"Secrets must never be committed."
+
+Placeholder note: "RBAC enforcement is added in Batch 02."
+
+docs/ENVIRONMENT_SETUP.md
+Prerequisites (Node 20+, Docker)
+
+Steps to start the dev database
+
+Steps to install, migrate, seed
+
+Default super admin credentials with a CHANGE-ME warning
+
+How to reset for development (manual instructions, NOT destructive scripts)
+
+README.md
+Project overview
+
+Tech stack
+
+Quick start
+
+Default credentials
+
+Link to docs/
+
+============================================================
+
+STEP 18 — COMPLETION CHECKLIST (VERIFY EACH)
+============================================================
+
+Run each verification and paste the output in your report.
+
+□ docker compose up -d starts PostgreSQL
+□ .env points to the local database
+□ npx prisma format runs cleanly
+□ npx prisma generate succeeds
+□ npx prisma migrate dev --name init succeeds; migration file exists under prisma/migrations/
+□ npx prisma db seed runs and reports:
+□ X permissions created / updated
+□ 9 roles created / updated
+□ Role-permission mappings populated (Super Admin has ALL)
+□ Grading scale with 7 ranges exists
+□ School settings singleton exists
+□ Super admin user exists with hashed password
+□ Re-running npx prisma db seed produces NO duplicate records and NO errors (idempotency proof)
+□ npx tsc --noEmit passes with zero errors
+□ npm run lint passes with zero errors
+□ npm run build succeeds
+□ npm run dev starts; the following pages render without errors:
+□ / (landing)
+□ /dashboard (dashboard shell with sidebar)
+□ /nonexistent shows the 404 page
+□ Theme toggle works (light/dark/system)
+□ Sidebar collapses on desktop; opens as sheet on mobile viewport
+□ All 28 module folders exist under src/modules/ with index.ts
+□ All documentation files exist under docs/
+□ PROJECT_STATUS.md accurately reflects completion
+============================================================
+
+STEP 19 — REPORTING FORMAT (WHAT TO RETURN TO ME)
+============================================================
+
+Return the following, in this order:
+
+Inspection report — what existed before you started.
+
+Files created / modified — grouped by folder.
+
+Commands run and their key output — especially:
+
+prisma format
+
+prisma migrate dev
+
+prisma db seed (both runs)
+
+tsc --noEmit
+
+npm run build
+
+Verification results — checklist outcomes.
+
+Deviations from spec — anything you changed and why.
+
+Known issues / TODOs — honest list.
+
+Confirmation that PROJECT_STATUS.md is updated.
+
+Do not claim a step succeeded if you did not run it. Honesty over optimism.
+
+============================================================
+
+HARD RULES
+============================================================
+
+Do NOT implement auth, login, or route protection in this batch.
+
+Do NOT implement any domain CRUD UI in this batch.
+
+Do NOT introduce a second Prisma client, second schema file, or second database.
+
+Do NOT delete user files that already exist and work.
+
+Do NOT run prisma migrate reset or db push --force-reset.
+
+Do NOT hardcode secrets in source code — the seeded dev password in the seed script is the only exception, and it must be flagged loudly.
+
+Do NOT use any in application code. Use proper types.
+
+Do NOT leave TODO in place of a required deliverable — either implement it or report honestly that it's not done.
+
+Do NOT add dependencies not listed in STEP 2 without explaining why.
+
+Do NOT change the database schema shape from STEP 8 — the entire project depends on it. If a genuine bug is found, fix minimally and report.
+
+Begin with STEP 0. Report inspection, then proceed.
+
+=== END PROMPT ===
+
+text
+
+---
+
+## Notes Before You Paste
+
+**Before running in Google AI Studio:**
+
+1. **Start your local PostgreSQL first** if you can. This is because Step 8 migration and Step 13 seeding require a live database. From a terminal in your project root:
+docker compose up -d
+
+text
+(The prompt itself creates `docker-compose.yml` — if AI Studio works in an environment where it can't run Docker, it will report the migration as blocked. In that case, run the prompt's migration + seed steps manually after AI Studio finishes writing files.)
+
+2. **Environment limitation awareness:** Google AI Studio may not have:
+- Persistent database access during generation
+- Ability to run `docker compose`
+
+If this is the case, tell AI Studio explicitly: *"If you cannot run migrations or seeds in this environment, complete all file creation and report the pending terminal commands. I will run them locally."* — this ensures it writes correct migrations but defers execution. Then run `npx prisma migrate dev --name init` and `npx prisma db seed` locally.
+
+3. **Expect a large output.** This batch produces roughly 60–80 files. If AI Studio truncates or times out, split the request into two parts **in this order**:
+- Part A: Steps 0–13 (foundation, schema, migration, seed)
+- Part B: Steps 14–19 (UI shell, docs, verification)
+
+Only split if necessary. Try the full prompt first.
+
+4. **After AI Studio finishes**, save its output to your local project, then send me the **"STEP 19 reporting format" output** from AI Studio. That's what I need to review before producing Batch 02.
+
+---
+
+**Awaiting your Batch 01 implementation report.** Once I see the migration output, seed output, build result, and any errors, I will either (a) confirm Batch 01 and issue Batch 02, or (b) issue a targeted repair prompt.

@@ -1,0 +1,6 @@
+{
+  "name": "School Management System",
+  "description": "Production-oriented School Management System foundation built with Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, Prisma ORM, and PostgreSQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
